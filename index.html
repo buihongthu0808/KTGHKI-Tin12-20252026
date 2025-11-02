@@ -1,0 +1,1366 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ứng dụng Kiểm tra Trực tuyến</title>
+    <!-- Tải Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Tải Font Lexend -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Lexend:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <!-- Tải Thư viện MathJax để hiển thị công thức Toán -->
+    <script src="https://polyfill.io/v3/polyfill.min.js?features=es6"></script>
+    <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+    
+    <style>
+        /* Cấu hình Chủ đề 4: Xanh Dương Chuyên Nghiệp */
+        :root {
+            --font-main: 'Lexend', sans-serif;
+            
+            /* Màu sắc Chủ đề 4: Xanh Dương Chuyên Nghiệp */
+            --color-bg-main: #F0F4F8; /* Nền Xanh nhạt */
+            --color-bg-card: #FFFFFF;
+            --color-text-primary: #1E3A8A; /* Xanh đậm */
+            --color-text-secondary: #475569; /* Xám Xanh */
+            --color-accent: #2563EB; /* Xanh dương mạnh mẽ */
+            --color-accent-hover: #1D4ED8;
+            --color-accent-disabled: #93C5FD;
+            
+            --color-option-border: #D1D5DB; /* Xám nhạt */
+            --color-option-hover: #E0E7FF; /* Nền xanh rất nhạt khi hover */
+            --color-option-selected: #DBEAFE; /* Nền xanh nhạt khi chọn */
+            --color-option-selected-border: #2563EB; /* Viền xanh khi chọn */
+            
+            /* Màu sắc cho Đúng/Sai (Giữ nguyên để rõ ràng) */
+            --color-correct: #E8F5E9;
+            --color-correct-border: #4CAF50;
+            --color-incorrect: #FFEBEE;
+            --color-incorrect-border: #F44336;
+            
+            /* Màu sắc cho Đúng/Sai Phần 2 */
+            --color-tf-selected: #DBEAFE; /* Xanh nhạt khi chọn Đúng/Sai */
+            --color-tf-selected-border: #2563EB;
+        }
+
+        body {
+            font-family: var(--font-main);
+            background-color: var(--color-bg-main);
+            color: var(--color-text-primary);
+        }
+
+        /* Vùng hiển thị an toàn 85% */
+        .safe-area {
+            width: 100%;
+            max-width: 800px; /* Giới hạn chiều rộng tối đa */
+            margin-left: auto;
+            margin-right: auto;
+            padding: 5vw; /* 10% lề 2 bên = 80%? -> padding 2.5rem ~ 85% */
+        }
+        
+        @media (min-width: 800px) {
+            .safe-area {
+                padding: 2.5rem; /* Lề cố định trên máy tính */
+            }
+        }
+        
+        /* Ghi đè màu sắc của Tailwind bằng CSS Variables */
+        .card {
+            background-color: var(--color-bg-card);
+            border-radius: 0.75rem; /* 12px */
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.05), 0 4px 6px -2px rgba(0, 0, 0, 0.03);
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        
+        .btn-primary {
+            background-color: var(--color-accent);
+            color: white;
+            transition: background-color 0.2s ease-in-out, box-shadow 0.2s ease-in-out;
+            border-radius: 0.5rem; /* 8px */
+            font-weight: 600;
+            padding: 0.75rem 1.5rem;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.03);
+        }
+        .btn-primary:hover {
+            background-color: var(--color-accent-hover);
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.07), 0 4px 6px -2px rgba(0, 0, 0, 0.04);
+        }
+        .btn-primary:disabled {
+            background-color: var(--color-accent-disabled);
+            cursor: not-allowed;
+            opacity: 0.7;
+        }
+
+        .btn-secondary {
+            background-color: var(--color-text-primary); /* Nút Sao chép */
+            color: var(--color-bg-main);
+            transition: background-color 0.2s ease-in-out, opacity 0.2s ease-in-out;
+            border-radius: 0.5rem;
+            font-weight: 500;
+            padding: 0.625rem 1.25rem; /* 10px 20px */
+        }
+        .btn-secondary:hover {
+            opacity: 0.85;
+        }
+
+        /* Tùy chỉnh Select Dropdown */
+        .select-custom {
+            background-color: #FFF;
+            border: 1px solid var(--color-option-border);
+            border-radius: 0.5rem;
+            color: var(--color-text-primary);
+        }
+        .select-custom:focus {
+            outline: none;
+            border-color: var(--color-accent);
+            box-shadow: 0 0 0 2px var(--color-accent-disabled);
+        }
+
+        /* Tùy chỉnh các nút lựa chọn */
+        .option-btn {
+            border: 2px solid var(--color-option-border);
+            background-color: white;
+            border-radius: 0.5rem;
+            text-align: left;
+            padding: 0.75rem 1rem;
+            width: 100%;
+            transition: all 0.2s ease-in-out;
+            cursor: pointer;
+            color: var(--color-text-primary);
+        }
+        .option-btn:hover {
+            background-color: var(--color-option-hover);
+            border-color: var(--color-option-selected-border);
+        }
+        .option-btn.selected {
+            background-color: var(--color-option-selected);
+            border-color: var(--color-option-selected-border);
+            font-weight: 600;
+            box-shadow: 0 4px 8px -2px rgba(0,0,0,0.05);
+        }
+
+        /* Tùy chỉnh nút Đúng/Sai */
+        .tf-btn {
+            border: 2px solid var(--color-option-border);
+            background-color: white;
+            border-radius: 0.5rem;
+            padding: 0.5rem 1rem;
+            font-weight: 500;
+            transition: all 0.2s ease-in-out;
+        }
+        .tf-btn:hover {
+            background-color: var(--color-option-hover);
+        }
+        .tf-btn.selected {
+            background-color: var(--color-tf-selected);
+            border-color: var(--color-tf-selected-border);
+            font-weight: 600;
+        }
+
+        /* Hiệu ứng Fade */
+        .fade-out {
+            opacity: 0;
+            transform: scale(0.95);
+            transition: opacity 0.15s ease-out, transform 0.15s ease-out;
+        }
+        .fade-in {
+            opacity: 1;
+            transform: scale(1);
+            transition: opacity 0.3s ease-in 0.15s, transform 0.3s ease-in 0.15s;
+        }
+        
+        /* Đảm bảo nội dung câu hỏi hiển thị xuống dòng */
+        .question-content p {
+            margin-bottom: 0.5rem; /* 8px */
+        }
+        .question-content table {
+            font-size: 0.9rem;
+            line-height: 1.3rem;
+        }
+        
+        /* Modal Cảnh báo Chuyển Tab */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: rgba(0, 0, 0, 0.6);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 50;
+            opacity: 0;
+            transition: opacity 0.2s ease-in-out;
+            pointer-events: none;
+        }
+        .modal-overlay.visible {
+            opacity: 1;
+            pointer-events: auto;
+        }
+        .modal-content {
+            background-color: var(--color-bg-card);
+            border-radius: 0.75rem;
+            padding: 2rem;
+            width: 90%;
+            max-width: 450px;
+            text-align: center;
+            transform: scale(0.95);
+            transition: transform 0.2s ease-in-out;
+        }
+        .modal-overlay.visible .modal-content {
+            transform: scale(1);
+        }
+    </style>
+</head>
+
+<body class="min-h-screen w-full flex items-center justify-center p-4">
+
+    <!-- Vùng an toàn 85% -->
+    <div class="safe-area">
+
+        <!-- MÀN HÌNH 1: ĐĂNG NHẬP -->
+        <div id="login-screen" class="card w-full p-6 md:p-10 space-y-6">
+            <div class="text-center space-y-2">
+                <!-- NỘI DUNG MỚI -->
+                <h1 class="text-xl md:text-2xl font-bold text-var-text-primary leading-tight">
+                    ĐỀ KIỂM TRA TIN HỌC GIỮA HỌC KỲ I
+                </h1>
+                <p class="text-md font-semibold text-var-text-secondary">
+                    MÔN: Tin học – LỚP: 12
+                </p>
+                <!-- KẾT THÚC NỘI DUNG MỚI -->
+                <p class="text-md font-medium text-var-text-secondary">
+                    Thời gian làm bài: 45 phút
+                </p>
+            </div>
+            
+            <hr style="border-color: var(--color-option-border);">
+
+            <div class="space-y-4">
+                <p class="text-center text-var-text-primary">
+                    Vui lòng chọn đúng thông tin của em để bắt đầu.
+                </p>
+                
+                <!-- Chọn Lớp -->
+                <div>
+                    <label for="class-select" class="block text-sm font-semibold text-var-text-primary mb-2">1. Chọn lớp</label>
+                    <select id="class-select" class="select-custom w-full p-3">
+                        <option value="">-- Vui lòng chọn lớp --</option>
+                    </select>
+                </div>
+                
+                <!-- Chọn Tên -->
+                <div>
+                    <label for="name-select" class="block text-sm font-semibold text-var-text-primary mb-2">2. Chọn tên của em</label>
+                    <select id="name-select" class="select-custom w-full p-3" disabled>
+                        <option value="">-- Vui lòng chọn tên --</option>
+                    </select>
+                </div>
+                
+                <!-- Nút Bắt đầu -->
+                <button id="start-btn" class="btn-primary w-full" disabled>
+                    Bắt đầu làm bài
+                </button>
+            </div>
+        </div>
+
+        <!-- MÀN HÌNH 2: LÀM BÀI -->
+        <div id="quiz-screen" class="card w-full p-6 md:p-8 space-y-6 hidden">
+            <!-- Header: Câu hỏi & Đồng hồ -->
+            <div class="flex justify-between items-center">
+                <span id="question-counter" class="text-sm font-semibold px-3 py-1 bg-var-option-selected text-var-text-primary rounded-full">
+                    Câu 1/28
+                </span>
+                <span id="timer" class="text-lg font-bold px-4 py-1.5 bg-red-100 text-var-accent rounded-lg" style="color: var(--color-accent); background-color: #FFEBEB;">
+                    45:00
+                </span>
+            </div>
+            
+            <!-- Hướng dẫn (nếu có) -->
+            <div id="part-guide" class="p-4 bg-var-option-hover rounded-lg text-var-text-secondary text-sm" style="border-left: 4px solid var(--color-accent-disabled);">
+                <!-- Nội dung hướng dẫn sẽ được chèn vào đây -->
+            </div>
+
+            <!-- Nội dung câu hỏi -->
+            <div class="space-y-4">
+                <div id="question-text" class="text-lg font-medium leading-relaxed question-content">
+                    <!-- Nội dung câu hỏi sẽ được chèn vào đây -->
+                </div>
+                
+                <!-- Khu vực đáp án -->
+                <div id="options-container" class="space-y-3">
+                    <!-- Các phương án sẽ được chèn vào đây -->
+                </div>
+            </div>
+
+            <!-- Nút Tiếp theo / Nộp bài -->
+            <button id="next-btn" class="btn-primary w-full mt-4" disabled>
+                Tiếp theo
+            </button>
+        </div>
+
+        <!-- MÀN HÌNH 3: KẾT QUẢ -->
+        <div id="result-screen" class="card w-full p-6 md:p-10 space-y-6 text-center hidden">
+            <h2 class="text-3xl font-bold" style="color: #27AE60;">Hoàn thành!</h2>
+            <p id="result-user-name" class="text-lg text-var-text-secondary">
+                Đây là kết quả bài làm của bạn.
+            </p>
+
+            <!-- Thẻ điểm số -->
+            <div class="p-6 rounded-lg space-y-2" style="background-color: var(--color-bg-main);">
+                <p class="text-sm font-medium text-var-text-secondary">Điểm số của bạn</p>
+                <p id="final-score" class="text-5xl font-bold text-var-accent">
+                    0 / 10
+                </p>
+                <p id="final-time" class="text-sm text-var-text-secondary">
+                    Thời gian làm bài: 00:00
+                </p>
+            </div>
+
+            <!-- Hướng dẫn Sao chép -->
+            <p class="text-sm text-var-text-secondary pt-2">Nhấn nút để sao chép kết quả</p>
+
+            <!-- Nút Sao chép -->
+            <button id="copy-btn" class="btn-secondary mt-2">
+                Sao chép kết quả
+            </button>
+            <p id="copy-success-msg" class="text-sm text-green-600 h-4"></p>
+            
+            <!-- Fallback cho copy -->
+            <div id="copy-fallback-wrapper" class="w-full space-y-2 hidden">
+                <p class="text-sm text-var-text-secondary">Để sao chép, vui lòng nhấn Ctrl+C hoặc sao chép thủ công:</p>
+                <input id="copy-fallback-input" type="text" readonly class="select-custom w-full p-2 text-center">
+            </div>
+
+            <!-- Nút Kết thúc -->
+            <button id="finish-btn" class="btn-primary w-full max-w-xs mx-auto mt-4">
+                Kết thúc
+            </button>
+        </div>
+    </div>
+
+    <!-- MỚI: MODAL CẢNH BÁO CHUYỂN TAB -->
+    <div id="warning-modal" class="modal-overlay">
+        <div class="modal-content space-y-4">
+            <svg class="w-16 h-16 text-yellow-500 mx-auto" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path></svg>
+            <h2 id="warning-title" class="text-2xl font-bold text-var-accent">Cảnh báo!</h2>
+            <p id="warning-text" class="text-md text-var-text-secondary">
+                Bạn vừa rời khỏi màn hình làm bài. Đây là vi phạm lần thứ 1/5.
+            </p>
+            <p id="warning-subtext" class="text-sm text-red-600 font-semibold">Nếu vi phạm 5 lần, bài thi của bạn sẽ tự động bị nộp!</p>
+            <button id="warning-ok-btn" class="btn-primary w-full max-w-xs mx-auto">
+                Tôi đã hiểu
+            </button>
+        </div>
+    </div>
+    <!-- KẾT THÚC MODAL -->
+
+
+    <script>
+        // --- CẤU HÌNH VÀ DỮ LIỆU ---
+
+        // URL Google Sheet (Thầy cô đã cung cấp)
+        const GOOGLE_SHEET_URL = 'https://script.google.com/macros/s/AKfycbytDkhqj3Q51M-bcQNZ5cIwCC4ws-CGlIomeuGjfXPRFdSXbyxFe7mgscMlaIow_0xG/exec';
+
+        const QUIZ_TIME_SECONDS = 45 * 60; // 45 phút
+        const TOTAL_QUESTIONS = 28;
+        const MCQ_PART_COUNT = 24;
+        const TF_PART_COUNT = 4;
+        const MAX_VIOLATIONS = 5; // Số lần cảnh báo tối đa
+
+        // Dữ liệu học sinh (Trích xuất từ Danhsach.pdf) - MỚI CẬP NHẬT
+        const studentData = {
+            "12A1": [
+                "Lương Duy Anh", "Nghiêm Tùng Anh", "Nguyễn Huỳnh Tài Đức Anh", "Nguyễn Ngọc Anh", "Nguyễn Việt Anh", 
+                "Vũ Thị Minh Anh", "Nguyễn Tuấn Bình", "Nguyễn Tiến Dương", "Bùi Đình Đại", "Phạm Tiến Đạt", 
+                "Phùng Tiến Đạt", "Phạm Hải Đăng", "Nguyễn Đỗ Hoàng Hà", "Nguyễn Thu Huế", "Phạm Nguyễn Duy Hưng", 
+                "Lê Thị Diệu Hương", "Trần Hà Linh", "Bùi Quang Long", "Trịnh Hải Long", "Phạm Thành Lương", 
+                "Phạm Xuân Mạnh", "Nguyễn Quang Minh", "Bùi Xuân Nam", "Phạm Khánh Ngọc", "Hoàng Lê Nguyên", 
+                "Chu Nguyễn Phương Oanh", "Nguyễn Thị Thanh Phương", "Bùi Minh Quang", "Nguyễn Như Quỳnh", "Trần Mỹ Tâm", 
+                "Nguyễn Chí Thanh", "Đỗ Xuân Thành", "Trịnh Huệ Thiên", "Nguyễn Việt Tiến", "Nguyễn Ngọc Tuấn", 
+                "Trần Tuấn Tú"
+            ],
+            "12A7": [
+                "Đặng Thị Quỳnh Anh", "Đinh Đỗ Lan Anh", "Lưu Việt Anh", "Nguyễn Phương Anh", "Nguyễn Trần Tùng Anh", 
+                "Nguyễn Tuấn Anh", "Nguyễn Tùng Anh", "Trần Xuân Bắc", "Lê Thị Minh Chuyên", "Trần Thu Cúc", 
+                "Bùi Thị Bích Diệp", "Hà Công Doanh", "Đỗ Mạnh Duy", "Nguyễn Tiến Duy", "Phạm Mạnh Dũng", 
+                "Cao Hải Đăng", "Pham Minh Đức", "Nguyễn Minh Hiếu", "Trần Minh Hiếu", "Trần Mạnh Hùng", 
+                "Trần Tuấn Hưng", "Trần Thùy Linh", "Trần Nhất Long", "Giang Xuân Lộc", "Nguyễn Quỳnh Mai", 
+                "Bùi Đức Minh", "Phạm Thúy Nga", "Nguyễn Duy Nguyên", "Phạm Thị Yến Nhi", "Trân Thị Kim Như", 
+                "Lưu Thị Mai Phương", "Kiều Như Thành", "Nguyễn Thị Phương Thảo", "Lại Thị Hồng Thuỷ", "Trần Minh Thư", 
+                "Trần Minh Thư", "Đỗ Minh Tiến", "Đồng Thu Trang", "Lưu Thị Thu Trang", "Nguyễn Quỳnh Trang", 
+                "Trân Thùy Trang", "Trần Văn Trọng", "Nguyễn Hoàng Thái Tuấn", "Trân Thanh Tùng", "Trần Thị Hoài Vân", 
+                "Lại Thế Vinh"
+            ]
+        };
+
+        // Dữ liệu Đề thi (Trích xuất từ De.txt) - MỚI CẬP NHẬT
+        const quizData = {
+            "part1_mcq": [
+                {
+                    "question": "Phương án nào sau đây nêu đúng nhất khái niệm Trí tuệ nhân tạo (AI)?",
+                    "options": [
+                        "Là khả năng của máy tính có thể làm những công việc mang tính trí tuệ con người.",
+                        "Là khả năng của máy tính xử lí khối lượng lớn dữ liệu rất nhanh và chính xác.",
+                        "Là khả năng của máy tính tự học hỏi, tự cải thiện mà không cần sự hỗ trợ của con người.",
+                        "Là khả năng của máy tính giao tiếp được với con người bằng ngôn ngữ tự nhiên."
+                    ],
+                    "answer": "Là khả năng của máy tính có thể làm những công việc mang tính trí tuệ con người."
+                },
+                {
+                    "question": "Phương án nào sau đây điền đúng từ còn thiếu vào chỗ trống: \"Bài kiểm tra Turing Test dựa trên tiêu chí ... được giữa người và máy tính trong thể hiện hành vi thông minh.\"",
+                    "options": [
+                        "không thể phân biệt",
+                        "luôn luôn phân biệt",
+                        "có thể phân biệt",
+                        "dễ dàng nhận biết"
+                    ],
+                    "answer": "không thể phân biệt"
+                },
+                {
+                    "question": "AI mạnh (Strong AI) và AI yếu (Weak AI) là hai hướng phát triển của Trí tuệ nhân tạo. Phương án nào sau đây mô tả đúng nhất sự khác biệt cơ bản giữa chúng?",
+                    "options": [
+                        "AI mạnh có thể giải quyết mọi vấn đề phức tạp, còn AI yếu chỉ được dùng trong lĩnh vực y tế như hệ chuyên gia MYCIN.",
+                        "AI mạnh hướng tới hệ thống có các khả năng như con người để giải quyết mọi vấn đề, trong khi AI yếu tập trung vào các ứng dụng cụ thể và cần sự tham gia của con người.",
+                        "AI mạnh là hệ thống có khả năng tự học, còn AI yếu là hệ thống hoàn toàn không có khả năng học, chỉ làm theo lập trình sẵn.",
+                        "AI mạnh là khái niệm lí thuyết chưa thể thành hiện thực, còn AI yếu chính là chương trình GPS (General Problem Solver)."
+                    ],
+                    "answer": "AI mạnh hướng tới hệ thống có các khả năng như con người để giải quyết mọi vấn đề, trong khi AI yếu tập trung vào các ứng dụng cụ thể và cần sự tham gia của con người."
+                },
+                {
+                    "question": "Phương án nào dưới đây ghép nối đúng lĩnh vực nghiên cứu AI với một ứng dụng hoặc mục tiêu chính của nó?<br><table class='w-full border-collapse border border-gray-400 mt-2 text-sm'><thead><tr class='bg-gray-50'><th class='border border-gray-300 p-2 text-left'>Lĩnh vực nghiên cứu AI</th><th class='border border-gray-300 p-2 text-left'>Ứng dụng / Mục tiêu chính</th></tr></thead><tbody><tr><td class='border border-gray-300 p-2'>1. Học máy</td><td class='border border-gray-300 p-2'>a) Giúp máy tính và con người giao tiếp bằng ngôn ngữ viết và tiếng nói.</td></tr><tr><td class='border border-gray-300 p-2'>2. Xử lí ngôn ngữ tự nhiên</td><td class='border border-gray-300 p-2'>b) Giúp máy tính phân tích, nhận dạng hình ảnh từ thế giới bên ngoài.</td></tr><tr><td class='border border-gray-300 p-2'>3. Thị giác máy tính</td><td class='border border-gray-300 p-2'>c) Giúp máy tính tạo ra nội dung văn bản, hình ảnh, âm thanh mới.</td></tr><tr><td class='border border-gray-300 p-2'>4. AI tạo sinh</td><td class='border border-gray-300 p-2'>d) Giúp máy tính tự hoàn thiện và nâng cao năng lực từ dữ liệu thu được.</td></tr></tbody></table>",
+                    "options": [
+                        "1-d, 2-a, 3-b, 4-c",
+                        "1-a, 2-d, 3-c, 4-b",
+                        "1-c, 2-b, 3-d, 4-a",
+                        "1-b, 2-c, 3-a, 4-d"
+                    ],
+                    "answer": "1-d, 2-a, 3-b, 4-c"
+                },
+                {
+                    "question": "Một hệ thống AI được huấn luyện bằng cách phân tích hàng ngàn hình ảnh X-quang, sau đó hệ thống có thể chỉ ra các dấu hiệu bất thường trên một ảnh X-quang mới mà nó chưa từng thấy trước đó. Tình huống thực tế này là một ví dụ về việc vận dụng đặc trưng nào của AI để giải quyết vấn đề?",
+                    "options": [
+                        "Khả năng học.",
+                        "Khả năng hiểu ngôn ngữ.",
+                        "Khả năng suy luận.",
+                        "Khả năng nhận thức được môi trường xung quanh."
+                    ],
+                    "answer": "Khả năng học."
+                },
+                {
+                    "question": "Trong các sản phẩm/hệ thống ứng dụng AI sau đây, phương án nào là một ví dụ về \"trợ lí ảo\"?",
+                    "options": [
+                        "DeepMind.",
+                        "BlenderBot.",
+                        "Duolingo.",
+                        "Siri."
+                    ],
+                    "answer": "Siri."
+                },
+                {
+                    "question": "Phương án nào sau đây điền đúng thuật ngữ còn thiếu vào chỗ trống: \"Thuật ngữ '...' đề cập đến những hình ảnh, video, đoạn ghi âm.... giả mạo mà con người rất khó nhận biết là giả.\"",
+                    "options": [
+                        "Chatbot",
+                        "Deepfake",
+                        "Cobot",
+                        "UAV"
+                    ],
+                    "answer": "Deepfake"
+                },
+                {
+                    "question": "Phương án nào dưới đây ghép nối đúng lĩnh vực ứng dụng AI với mô tả chức năng hoặc sản phẩm tương ứng của nó?<br><table class='w-full border-collapse border border-gray-400 mt-2 text-sm'><thead><tr class='bg-gray-50'><th class='border border-gray-300 p-2 text-left'>Lĩnh vực</th><th class='border border-gray-300 p-2 text-left'>Mô tả / Sản phẩm</th></tr></thead><tbody><tr><td class='border border-gray-300 p-2'>1. Khoa học người máy (Robotics)</td><td class='border border-gray-300 p-2'>a) Sử dụng thuật toán để hỗ trợ bác sĩ X-quang đọc ảnh quét.</td></tr><tr><td class='border border-gray-300 p-2'>2. Điều khiển tự động</td><td class='border border-gray-300 p-2'>b) Tạo ra các chatbot có khả năng xử lí ngôn ngữ tự nhiên để thực hành hội thoại.</td></tr><tr><td class='border border-gray-300 p-2'>3. Y tế và chăm sóc sức khoẻ</td><td class='border border-gray-300 p-2'>c) Giúp robot hoạt động thông minh, hiệu quả và phát triển thành \"cobot\".</td></tr><tr><td class='border border-gray-300 p-2'>4. Giáo dục và đào tạo</td><td class='border border-gray-300 p-2'>d) Giúp UAV tự động tránh va chạm và theo dõi mục tiêu.</td></tr></tbody></table>",
+                    "options": [
+                        "1-c, 2-d, 3-a, 4-b",
+                        "1-a, 2-b, 3-c, 4-d",
+                        "1-d, 2-a, 3-b, 4-c",
+                        "1-c, 2-b, 3-d, 4-a"
+                    ],
+                    "answer": "1-c, 2-d, 3-a, 4-b"
+                },
+                {
+                    "question": "Một công ty du lịch muốn phát triển một ứng dụng di động mới để hỗ trợ khách hàng 24/7. Ứng dụng này cần có khả năng trả lời ngay lập tức các câu hỏi thường gặp (như giờ mở cửa, giá vé, địa điểm) và gợi ý các tour du lịch dựa trên sở thích của người dùng. Phương án nào dưới đây mô tả đúng nhất việc ứng dụng AI để giải quyết nhu cầu này?",
+                    "options": [
+                        "Sử dụng công nghệ OCR để quét và nhận dạng vé du lịch của khách hàng.",
+                        "Sử dụng hệ thống UAV để giám sát các địa điểm du lịch từ trên cao.",
+                        "Tích hợp một chatbot hoặc trợ lí ảo để tương tác và cung cấp thông tin tự động cho khách hàng.",
+                        "Sử dụng hệ thống AI như DeepMind để chẩn đoán sức khoẻ của du khách trước chuyến đi."
+                    ],
+                    "answer": "Tích hợp một chatbot hoặc trợ lí ảo để tương tác và cung cấp thông tin tự động cho khách hàng."
+                },
+                {
+                    "question": "Phương án nào sau đây điền đúng từ còn thiếu vào chỗ trống: \"... là một hệ thống các thiết bị số được kết nối với nhau để truyền dữ liệu và trao đổi thông tin.\"",
+                    "options": [
+                        "Mạng máy tính.",
+                        "Internet.",
+                        "Mạng LAN.",
+                        "Bộ giao tiếp mạng."
+                    ],
+                    "answer": "Mạng máy tính."
+                },
+                {
+                    "question": "Phương án nào sau đây nêu đúng đặc điểm cấu trúc của địa chỉ MAC (Media Access Control)?",
+                    "options": [
+                        "4 cặp số thập phân, được ngăn cách nhau bằng dấu chấm.",
+                        "6 cặp số thập phân, được ngăn cách nhau bằng dấu gạch nối.",
+                        "6 cặp kí tự trong hệ thập lục phân, được ngăn cách nhau bằng dấu hai chấm hoặc dấu gạch nối.",
+                        "8 cặp kí tự trong hệ thập lục phân, được ngăn cách nhau bằng dấu hai chấm."
+                    ],
+                    "answer": "6 cặp kí tự trong hệ thập lục phân, được ngăn cách nhau bằng dấu hai chấm hoặc dấu gạch nối."
+                },
+                {
+                    "question": "Dựa theo góc độ sử dụng mạng, các thiết bị số được chia làm hai loại: thiết bị mạng và thiết bị đầu cuối. Phương án nào sau đây chỉ bao gồm các thiết bị đầu cuối?",
+                    "options": [
+                        "Máy tính cá nhân, điện thoại thông minh, máy in.",
+                        "Máy tính cá nhân, Switch, Router.",
+                        "Camera, đèn chiếu sáng, cáp mạng.",
+                        "Điện thoại thông minh, máy tính bảng, bộ giao tiếp mạng."
+                    ],
+                    "answer": "Máy tính cá nhân, điện thoại thông minh, máy in."
+                },
+                {
+                    "question": "Phương án nào sau đây mô tả đúng nhất sự khác biệt cơ bản giữa mạng LAN (mạng cục bộ) và mạng WLAN (mạng cục bộ không dây) về phương thức kết nối?",
+                    "options": [
+                        "Mạng LAN thường sử dụng cáp mạng để kết nối các thiết bị, còn mạng WLAN sử dụng sóng radio (Wi-Fi) để kết nối.",
+                        "Mạng LAN chỉ dùng trong gia đình (phạm vi nhỏ), còn mạng WLAN dùng trong doanh nghiệp (phạm vi lớn).",
+                        "Mạng LAN sử dụng thiết bị trung tâm là Router, còn mạng WLAN sử dụng thiết bị trung tâm là Switch.",
+                        "Mạng LAN chỉ cho phép kết nối máy tính (PC), còn mạng WLAN chỉ cho phép kết nối thiết bị di động (Smart Phone, Laptop)."
+                    ],
+                    "answer": "Mạng LAN thường sử dụng cáp mạng để kết nối các thiết bị, còn mạng WLAN sử dụng sóng radio (Wi-Fi) để kết nối."
+                },
+                {
+                    "question": "Một công ty cần thiết lập hệ thống mạng máy tính trong một nhà máy sản xuất có nhiều máy móc công nghiệp nặng. Môi trường này có mức độ nhiễu điện từ (EMI) rất cao. Để đảm bảo tín hiệu mạng ổn định và tốc độ cao, không bị ảnh hưởng bởi nhiễu điện từ, công ty nên ưu tiên sử dụng loại cáp nào để kết nối mạng?",
+                    "options": [
+                        "Cáp mạng đồng (truyền tín hiệu điện), vì tín hiệu điện có thể truyền đi xa hơn tín hiệu ánh sáng.",
+                        "Cáp quang (truyền tín hiệu ánh sáng), vì tín hiệu ánh sáng không bị ảnh hưởng bởi nhiễu điện từ.",
+                        "Cáp mạng đồng (truyền tín hiệu điện), vì cáp đồng có vỏ bọc bảo vệ nên chống nhiễu tốt hơn.",
+                        "Cáp quang (truyền tín hiệu ánh sáng), vì cáp quang rẻ hơn và dễ lắp đặt hơn cáp đồng."
+                    ],
+                    "answer": "Cáp quang (truyền tín hiệu ánh sáng), vì tín hiệu ánh sáng không bị ảnh hưởng bởi nhiễu điện từ."
+                },
+                {
+                    "question": "Một văn phòng nhỏ có 5 máy tính để bàn (PC) và 1 máy in, tất cả các thiết bị này đều chỉ có cổng cắm cáp mạng (không có Wi-Fi). Để kết nối tất cả 6 thiết bị này với nhau tạo thành một mạng cục bộ, cho phép các máy tính có thể chia sẻ và sử dụng chung máy in, phương án nào dưới đây lựa chọn thiết bị mạng cốt lõi phù hợp nhất?",
+                    "options": [
+                        "Một thiết bị Access Point.",
+                        "Một thiết bị Modem.",
+                        "Một thiết bị Switch.",
+                        "Một thiết bị Router."
+                    ],
+                    "answer": "Một thiết bị Switch."
+                },
+                {
+                    "question": "Phương án nào sau đây nêu đúng tên giao thức được sử dụng chuyên biệt cho việc gửi và nhận thư điện tử (email)?",
+                    "options": [
+                        "HTTP.",
+                        "FTP.",
+                        "IP.",
+                        "SMTP."
+                    ],
+                    "answer": "SMTP."
+                },
+                {
+                    "question": "Phương án nào sau đây mô tả đúng nhất sự khác biệt chính giữa giao thức TCP và UDP về độ tin cậy?",
+                    "options": [
+                        "TCP đảm bảo truyền dữ liệu đúng thứ tự và toàn vẹn, còn UDP không đảm bảo các yếu tố này.",
+                        "UDP đảm bảo truyền dữ liệu đúng thứ tự và toàn vẹn, còn TCP không đảm bảo các yếu tố này.",
+                        "Cả TCP và UDP đều đảm bảo độ tin cậy, nhưng TCP được sử dụng cho web, còn UDP dùng cho email.",
+                        "Cả TCP và UDP đều không đảm bảo độ tin cậy, nhưng UDP nhanh hơn do không cần thiết lập kết nối."
+                    ],
+                    "answer": "TCP đảm bảo truyền dữ liệu đúng thứ tự và toàn vẹn, còn UDP không đảm bảo các yếu tố này."
+                },
+                {
+                    "question": "Phương án nào sau đây điền đúng từ còn thiếu vào chỗ trống: \"Một trong các chức năng của giao thức mạng là cung cấp các cơ chế bảo mật để bảo vệ dữ liệu, bao gồm các giao thức mã hoá, xác thực và ... để đảm bảo tính riêng tư và an toàn của thông tin.\"",
+                    "options": [
+                        "định tuyến",
+                        "kiểm soát truy cập",
+                        "quản lí lưu lượng",
+                        "tích hợp ứng dụng"
+                    ],
+                    "answer": "kiểm soát truy cập"
+                },
+                {
+                    "question": "Một công ty đang phát triển ứng dụng gọi video trực tuyến (video call), nơi tốc độ truyền dữ liệu nhanh và giảm độ trễ được ưu tiên hàng đầu, chấp nhận việc hình ảnh có thể thỉnh thoảng bị vỡ hoặc mất một vài khung hình. Phương án nào sau đây nêu đúng giao thức vận chuyển nên được lựa chọn cho ứng dụng này?",
+                    "options": [
+                        "UDP.",
+                        "TCP.",
+                        "FTP.",
+                        "HTTP."
+                    ],
+                    "answer": "UDP."
+                },
+                {
+                    "question": "Khi kết nối máy tính với Switch bằng cáp mạng, hiện tượng tín hiệu đèn trên hai cổng kết nối của hai thiết bị sáng lên và nhấp nháy màu xanh có ý nghĩa gì?",
+                    "options": [
+                        "Báo hiệu kết nối vật lí giữa hai thiết bị đã thành công.",
+                        "Báo hiệu máy tính đã truy cập được Internet thành công.",
+                        "Báo hiệu dây cáp mạng đang sử dụng bị hỏng hoặc kém chất lượng.",
+                        "Báo hiệu máy tính đang bị nhiễm virus và lây lan qua mạng LAN."
+                    ],
+                    "answer": "Báo hiệu kết nối vật lí giữa hai thiết bị đã thành công."
+                },
+                {
+                    "question": "Phương án nào sau đây nêu đúng một trong những vấn đề tiềm ẩn của giao tiếp qua không gian mạng?",
+                    "options": [
+                        "Tăng cường kĩ năng viết học thuật và ngữ pháp chuẩn.",
+                        "Giúp mọi người gắn kết hơn với các sự kiện thực tế xung quanh.",
+                        "Có thể bị lộ hoặc mất thông tin cá nhân, bị mất kết nối.",
+                        "Luôn đảm bảo tính an toàn và ổn định tuyệt đối của mạng."
+                    ],
+                    "answer": "Có thể bị lộ hoặc mất thông tin cá nhân, bị mất kết nối."
+                },
+                {
+                    "question": "Khi tham gia không gian mạng, nhiều hành vi thể hiện sự thiếu nhân văn. Phương án nào sau đây chỉ ra đúng một hành vi không nhân văn cần tránh?",
+                    "options": [
+                        "Bày tỏ sự đồng cảm khi biết tin tức về thiên tai, thảm hoạ.",
+                        "Đưa tin phản ánh chân thực và ca ngợi người tốt, việc tốt.",
+                        "Mạo danh, giả làm người khác, kể cả với mục đích vui đùa.",
+                        "Phê phán sự việc tiêu cực, cái xấu theo cách có văn hoá."
+                    ],
+                    "answer": "Mạo danh, giả làm người khác, kể cả với mục đích vui đùa."
+                },
+                {
+                    "question": "Khi lướt mạng xã hội, một học sinh thấy một nhóm bạn đang đăng bài viết (post) sử dụng ngôn từ tiêu cực, chế giễu một bạn học khác trong lớp (bắt nạt qua mạng). Theo nguyên tắc ứng xử nhân văn, phương án nào mô tả cách xử lý phù hợp nhất trong tình huống này?",
+                    "options": [
+                        "Tham gia bình luận tiêu cực cùng nhóm bạn để hùa theo.",
+                        "Lặng lẽ bỏ qua, không làm gì vì không liên quan đến mình.",
+                        "Chia sẻ (share) bài viết đó để nhiều người cùng biết và phê phán.",
+                        "Bày tỏ sự không đồng tình (ví dụ: báo cáo bài viết) và không tham gia phát tán nội dung đó."
+                    ],
+                    "answer": "Bày tỏ sự không đồng tình (ví dụ: báo cáo bài viết) và không tham gia phát tán nội dung đó."
+                },
+                {
+                    "question": "Phương án nào sau đây giải thích đúng nhất lý do tại sao giao tiếp qua không gian mạng giúp \"góp phần xoá bỏ mặc cảm, giảm nhẹ các rào cản ở bước đầu giao tiếp\"?",
+                    "options": [
+                        "Vì giao tiếp qua mạng luôn sử dụng các biểu tượng cảm xúc thay cho lời nói.",
+                        "Vì người dùng không tiếp xúc trực tiếp, giúp che giấu được sự nhút nhát hoặc các khiếm khuyết hình thể, khiếm thính, khiếm ngôn.",
+                        "Vì mọi thông tin trao đổi đều được lưu trữ lại để xem lại khi cần.",
+                        "Vì giao tiếp qua mạng cho phép số lượng lớn người tham gia cùng lúc."
+                    ],
+                    "answer": "Vì người dùng không tiếp xúc trực tiếp, giúp che giấu được sự nhút nhát hoặc các khiếm khuyết hình thể, khiếm thính, khiếm ngôn."
+                }
+            ],
+            "part2_tf": [
+                {
+                    "question": "Lan tham gia nhóm Facebook của lớp. Gần đây, bạn Nam dùng ứng dụng \"deepfake\" để tạo một video ghép mặt bạn Hoa vào một tình huống hài hước và đăng lên nhóm với mục đích đùa vui. Nhiều bạn trong lớp đã \"haha\" và chia sẻ video. Hoa bình luận rằng cô ấy cảm thấy không thoải mái và bị xúc phạm, nhưng Nam cho rằng Hoa đang làm quá vấn đề vì đó chỉ là đùa vui giải trí. <br>Tình huống này đặt ra vấn đề về cách ứng xử trên không gian mạng. Sau khi chứng kiến sự việc, một số bạn đưa ra ý kiến:",
+                    "options": [
+                        { "text": "Ứng xử nhân văn là khi con người thể hiện được \"tình người\", \"tính người\" và \"tính xã hội loài người\".", "answer": "Đ" },
+                        { "text": "Hành động của Nam, dù với mục đích vui đùa, giải trí, là không phù hợp vì đây là hành vi mạo danh, giả làm người khác.", "answer": "Đ" },
+                        { "text": "Việc các bạn khác \"haha\" và chia sẻ video cho thấy sự thiếu đồng cảm (thiếu \"tình người\") với Hoa và có thể coi là hành vi tiếp tay cho việc quấy rối trên không gian mạng.", "answer": "Đ" },
+                        { "text": "Nếu là Lan, Lan nên tham gia bình luận chỉ trích Nam thật gay gắt trong nhóm chat để bảo vệ Hoa, vì đây là hành động thể hiện \"tính người\" (chống cái ác, bảo vệ kẻ yếu) rõ ràng nhất.", "answer": "S" }
+                    ]
+                },
+                {
+                    "question": "Giao thức mạng là một tập hợp các quy tắc (rules) được sử dụng để điều khiển truyền thông và trao đổi dữ liệu giữa các thiết bị trong mạng máy tính. Chúng đáp ứng nhiều yêu cầu khác nhau, từ định dạng dữ liệu, định tuyến, quản lý lưu lượng, bảo mật, đến tích hợp ứng dụng. Một số giao thức phổ biến bao gồm TCP, UDP (vận chuyển), IP (Internet), HTTP (web), FTP (tệp), và SMTP (thư điện tử). <br>Dựa trên các thông tin về khái niệm và chức năng của giao thức mạng, hãy đánh giá tính đúng/sai của các phát biểu dưới đây:",
+                    "options": [
+                        { "text": "Giao thức mạng là một tập hợp các quy tắc được sử dụng để điều khiển truyền thông và trao đổi dữ liệu giữa các thiết bị trong mạng máy tính.", "answer": "Đ" },
+                        { "text": "Giao thức HTTP (HyperText Transfer Protocol) là giao thức được sử dụng chủ yếu để gửi và nhận thư điện tử.", "answer": "S" },
+                        { "text": "Giao thức UDP (User Datagram Protocol) đảm bảo việc truyền dữ liệu đáng tin cậy và đúng thứ tự hơn giao thức TCP (Transmission Control Protocol).", "answer": "S" },
+                        { "text": "Khi một công ty cần đảm bảo rằng dữ liệu tài chính nhạy cảm gửi qua mạng không bị tin tặc đọc trộm, họ cần một giao thức mạng thực hiện tốt yêu cầu \"Quản lí lưu lượng mạng\".", "answer": "S" }
+                    ]
+                },
+                {
+                    "question": "Mạng diện rộng (WAN) kết nối các mạng LAN trên phạm vi địa lí rộng. Internet là một mạng WAN toàn cầu. Router là thiết bị quan trọng trong mạng WAN, có chức năng chuyển tiếp dữ liệu giữa các mạng LAN và xác định đường đi tối ưu. Để truy cập Internet, người dùng cần kết nối qua nhà cung cấp dịch vụ Internet (ISP) bằng thiết bị Modem. Ngày nay, các ISP thường cung cấp một thiết bị tích hợp cả 3 chức năng: Modem, Router, và AP. <br>Sau khi đọc thông tin về mạng WAN và Internet, một số bạn học sinh đưa ra các ý kiến sau:",
+                    "options": [
+                        { "text": "ISP (Internet Service Provider) là một nhà cung cấp dịch vụ truy cập Internet cho người dùng kết nối các thiết bị mạng với Internet.", "answer": "Đ" },
+                        { "text": "Chức năng chính của Router là kết nối các thiết bị đầu cuối (như máy tính, máy in) trong cùng một mạng LAN, trong khi Switch được sử dụng để kết nối các mạng LAN khác nhau.", "answer": "S" },
+                        { "text": "Khi bạn gửi một email từ Việt Nam sang Mỹ, gói tin của bạn sẽ đi qua nhiều Router, và mỗi Router sẽ tính toán, chọn đường đi tốt nhất (như đường ít tắc nghẽn, nhanh nhất) để chuyển gói tin đó đến Router tiếp theo.", "answer": "Đ" },
+                        { "text": "Thiết bị Wi-Fi mà nhà cung cấp dịch vụ Internet (ISP) lắp đặt tại nhà dân thường chỉ có một chức năng duy nhất là Modem (biến đổi tín hiệu).", "answer": "S" }
+                    ]
+                },
+                {
+                    "question": "Thiết bị bay không người lái UAV (Unmanned Aerial Vehicle) ứng dụng AI để tự động hoá một số hoạt động. Dựa trên dữ liệu thu thập được từ các cảm biến gắn trên thiết bị bay kết hợp với công nghệ thị giác máy tính giúp UAV tránh va chạm, xác định vị trí, theo dõi mục tiêu hay phân tích và ghi lại thông tin trên mặt đất. UAV được sử dụng trong chuyển phát hàng tiêu dùng, tự động giám sát an ninh, hoạt động quân sự,... <br>Sau khi tìm hiểu về ứng dụng của UAV, một số bạn đã thảo luận và đưa ra các ý kiến sau:",
+                    "options": [
+                        { "text": "UAV là viết tắt của cụm từ \"Unmanned Aerial Vehicle\".", "answer": "Đ" },
+                        { "text": "UAV được ứng dụng trong các hoạt động như chuyển phát hàng tiêu dùng và giám sát an ninh.", "answer": "Đ" },
+                        { "text": "UAV có thể tự động tránh va chạm và theo dõi mục tiêu chỉ cần dựa vào dữ liệu từ các cảm biến mà không cần công nghệ thị giác máy tính.", "answer": "S" },
+                        { "text": "Để giám sát một khu vực rừng rộng lớn nhằm phát hiện sớm các đám cháy, việc sử dụng UAV có gắn cảm biến và camera (ứng dụng thị giác máy tính) là một giải pháp hiệu quả.", "answer": "Đ" }
+                    ]
+                }
+            ]
+        };
+
+        // --- BIẾN TRẠNG THÁI TOÀN CỤC ---
+        let currentQuestionIndex = 0;
+        let finalQuizQuestions = []; // Mảng chứa các câu hỏi đã xáo trộn
+        let userAnswers = []; // Mảng lưu câu trả lời của học sinh
+        let score = 0;
+        let timerInterval;
+        let timeLeft = QUIZ_TIME_SECONDS;
+        let startTime;
+        let selectedStudentName = "";
+        let selectedClassName = "";
+        let isSubmitted = false; // Ngăn nộp bài nhiều lần
+        let violationCount = 0; // Đếm số lần vi phạm
+        let isQuizActive = false; // Cờ kiểm soát quiz
+        let isWarningModalOpen = false; // Sửa lỗi: Cờ kiểm soát modal
+        
+        // --- LƯU TRỮ CỤC BỘ ---
+        const storageKey = 'completedStudents_tin12_gki_2025'; // Thay đổi key để tránh trùng lặp
+
+        // Lấy danh sách đã hoàn thành từ localStorage
+        function getCompletedStudents() {
+            const data = localStorage.getItem(storageKey);
+            return data ? JSON.parse(data) : {};
+        }
+
+        // Lưu học sinh đã hoàn thành vào localStorage
+        function markStudentAsCompleted(className, studentName) {
+            const completed = getCompletedStudents();
+            if (!completed[className]) {
+                completed[className] = [];
+            }
+            if (!completed[className].includes(studentName)) {
+                completed[className].push(studentName);
+            }
+            localStorage.setItem(storageKey, JSON.stringify(completed));
+        }
+
+        // --- DOM ELEMENTS ---
+        const loginScreen = document.getElementById('login-screen');
+        const quizScreen = document.getElementById('quiz-screen');
+        const resultScreen = document.getElementById('result-screen');
+        
+        const classSelect = document.getElementById('class-select');
+        const nameSelect = document.getElementById('name-select');
+        const startBtn = document.getElementById('start-btn');
+        
+        const questionCounter = document.getElementById('question-counter');
+        const timerDisplay = document.getElementById('timer');
+        const partGuide = document.getElementById('part-guide');
+        const questionText = document.getElementById('question-text');
+        const optionsContainer = document.getElementById('options-container');
+        const nextBtn = document.getElementById('next-btn');
+        
+        const resultUserName = document.getElementById('result-user-name');
+        const finalScoreDisplay = document.getElementById('final-score');
+        const finalTimeDisplay = document.getElementById('final-time');
+        const copyBtn = document.getElementById('copy-btn');
+        const copySuccessMsg = document.getElementById('copy-success-msg');
+        const copyFallbackWrapper = document.getElementById('copy-fallback-wrapper');
+        const copyFallbackInput = document.getElementById('copy-fallback-input');
+        const finishBtn = document.getElementById('finish-btn');
+        
+        // DOM Elements cho Modal Cảnh báo
+        const warningModal = document.getElementById('warning-modal');
+        const warningTitle = document.getElementById('warning-title');
+        const warningText = document.getElementById('warning-text');
+        const warningSubtext = document.getElementById('warning-subtext');
+        const warningOkBtn = document.getElementById('warning-ok-btn');
+
+        // --- LOGIC KHỞI TẠO (ĐĂNG NHẬP) ---
+        
+        // 1. Tải danh sách lớp vào dropdown
+        function populateClasses() {
+            const classes = Object.keys(studentData);
+            classes.forEach(className => {
+                const option = document.createElement('option');
+                option.value = className;
+                option.textContent = className;
+                classSelect.appendChild(option);
+            });
+        }
+
+        // 2. Tải danh sách học sinh dựa theo lớp
+        function populateNames(className) {
+            // Xóa các tên cũ
+            nameSelect.innerHTML = '<option value="">-- Vui lòng chọn tên --</option>';
+            nameSelect.disabled = true;
+            
+            if (className && studentData[className]) {
+                const completed = getCompletedStudents();
+                const completedInThisClass = completed[className] || [];
+                
+                const students = studentData[className];
+                students.forEach(studentName => {
+                    // Chỉ thêm học sinh CHƯA hoàn thành bài
+                    if (!completedInThisClass.includes(studentName)) {
+                        const option = document.createElement('option');
+                        option.value = studentName;
+                        option.textContent = studentName;
+                        nameSelect.appendChild(option);
+                    }
+                });
+                nameSelect.disabled = false;
+            }
+            checkLoginState(); // Kiểm tra lại nút bắt đầu
+        }
+
+        // 3. Kiểm tra để kích hoạt nút "Bắt đầu"
+        function checkLoginState() {
+            selectedClassName = classSelect.value;
+            selectedStudentName = nameSelect.value;
+            
+            if (selectedClassName && selectedStudentName) {
+                startBtn.disabled = false;
+            } else {
+                startBtn.disabled = true;
+            }
+        }
+
+        // --- LOGIC BÀI KIỂM TRA ---
+
+        // 1. Bắt đầu bài kiểm tra
+        function startQuiz() {
+            // Lưu lại tên và lớp
+            selectedClassName = classSelect.value;
+            selectedStudentName = nameSelect.value;
+
+            // Đánh dấu học sinh đã làm bài (ngay khi bắt đầu)
+            markStudentAsCompleted(selectedClassName, selectedStudentName);
+
+            // Chuẩn bị câu hỏi
+            finalQuizQuestions = prepareQuestions();
+            userAnswers = new Array(TOTAL_QUESTIONS).fill(null);
+            currentQuestionIndex = 0;
+            score = 0;
+            isSubmitted = false;
+            violationCount = 0; // Reset số lần vi phạm
+            isQuizActive = true; // Kích hoạt bài thi
+            isWarningModalOpen = false;
+            
+            // Chuyển màn hình
+            loginScreen.classList.add('fade-out');
+            setTimeout(() => {
+                loginScreen.classList.add('hidden');
+                quizScreen.classList.remove('hidden');
+                quizScreen.classList.add('fade-in');
+                
+                // Hiển thị câu hỏi đầu tiên
+                displayQuestion(currentQuestionIndex);
+                
+                // Bắt đầu đếm giờ
+                startTime = new Date();
+                timeLeft = QUIZ_TIME_SECONDS;
+                timerDisplay.textContent = formatTime(timeLeft);
+                timerInterval = setInterval(updateTimer, 1000);
+            }, 150); // 150ms khớp với fade-out
+        }
+
+        // 2. Chuẩn bị (xáo trộn) câu hỏi
+        function prepareQuestions() {
+            // Xáo trộn Phần 1
+            const part1 = shuffleArray([...quizData.part1_mcq]);
+            
+            // Chỉ xáo trộn NỘI DUNG phương án, giữ nguyên nhãn A, B, C, D
+            const shuffledPart1 = part1.map(q => {
+                // Chỉ xáo trộn nội dung trong mảng 'options'
+                let shuffledOptionsContent = shuffleArray([...q.options]);
+                
+                // Trả về câu hỏi mới với nội dung đã xáo trộn
+                return {
+                    ...q,
+                    type: 'mcq',
+                    // Gán lại nội dung đã xáo trộn vào q.options
+                    options: shuffledOptionsContent 
+                };
+            });
+
+            // Xáo trộn Phần 2
+            const shuffledPart2 = shuffleArray([...quizData.part2_tf]).map(q => ({
+                ...q,
+                type: 'tf'
+            }));
+
+            // Gộp 2 phần
+            return [...shuffledPart1, ...shuffledPart2];
+        }
+
+        // 3. Hiển thị câu hỏi
+        function displayQuestion(index) {
+            // Ngăn việc hiển thị câu hỏi nếu bài đã nộp (ví dụ: do vi phạm)
+            if (isSubmitted) return;
+
+            const q = finalQuizQuestions[index];
+            const questionNum = index + 1;
+
+            // Cập nhật số thứ tự
+            questionCounter.textContent = `Câu ${questionNum}/${TOTAL_QUESTIONS}`;
+
+            // Tạo nội dung HTML cho câu hỏi
+            let questionHTML = `<p class="font-bold">Câu ${questionNum}:</p>${q.question.replace(/<br>/g, '<br><span class="block mt-2"></span>')}`;
+            questionText.innerHTML = questionHTML;
+
+            // Xóa các phương án cũ
+            optionsContainer.innerHTML = '';
+            partGuide.classList.add('hidden');
+
+            // Xử lý Phần 1: Trắc nghiệm nhiều lựa chọn (MCQ)
+            if (q.type === 'mcq') {
+                if (index === 0) { // Câu đầu tiên của Phần 1
+                    partGuide.innerHTML = `<b>PHẦN 1: TRẮC NGHIỆM NHIỀU PHƯƠNG ÁN LỰA CHỌN</b><br>Từ câu 1 đến câu ${MCQ_PART_COUNT}, mỗi câu học sinh chỉ chọn một phương án trả lời.`;
+                    partGuide.classList.remove('hidden');
+                }
+                
+                const labels = ["A.", "B.", "C.", "D."];
+                // Dùng q.options (đã xáo trộn) và nhãn cố định
+                q.options.forEach((optionText, optionIndex) => {
+                    const optionButton = document.createElement('button');
+                    optionButton.className = 'option-btn';
+                    // Gắn nhãn cố định (A, B, C, D) với nội dung đã xáo trộn
+                    optionButton.innerHTML = `<span class="font-semibold mr-2">${labels[optionIndex]}</span> ${optionText}`;
+                    
+                    // Thêm sự kiện click
+                    optionButton.onclick = () => selectOptionMCQ(optionButton, optionText);
+                    
+                    // Kiểm tra nếu câu này đã được trả lời
+                    if (userAnswers[index] === optionText) {
+                        optionButton.classList.add('selected');
+                    }
+                    
+                    optionsContainer.appendChild(optionButton);
+                });
+                
+            } 
+            // Xử lý Phần 2: Trắc nghiệm Đúng/Sai (TF)
+            else if (q.type === 'tf') {
+                if (index === MCQ_PART_COUNT) { // Câu đầu tiên của Phần 2
+                    partGuide.innerHTML = `<b>PHẦN 2: TRẮC NGHIỆM ĐÚNG SAI</b><br>Từ câu ${MCQ_PART_COUNT + 1} đến câu ${TOTAL_QUESTIONS}, mỗi câu có 4 phương án, học sinh chọn Đúng hoặc Sai cho từng phương án.`;
+                    partGuide.classList.remove('hidden');
+                }
+
+                // Khởi tạo mảng trả lời cho câu TF nếu chưa có
+                if (!userAnswers[index]) {
+                    userAnswers[index] = [null, null, null, null];
+                }
+                
+                const labels = ['a)', 'b)', 'c)', 'd)'];
+                q.options.forEach((opt, optIndex) => {
+                    const tfContainer = document.createElement('div');
+                    tfContainer.className = 'flex items-center justify-between p-3 rounded-lg';
+                    tfContainer.style.backgroundColor = 'var(--color-bg-main)';
+                    
+                    tfContainer.innerHTML = `<p><span class="font-semibold mr-2">${labels[optIndex]}</span> ${opt.text}</p>`;
+                    
+                    const btnGroup = document.createElement('div');
+                    btnGroup.className = 'flex space-x-2 flex-shrink-0 ml-4';
+                    
+                    const trueBtn = document.createElement('button');
+                    trueBtn.className = 'tf-btn';
+                    trueBtn.textContent = 'Đúng';
+                    trueBtn.onclick = () => selectOptionTF(index, optIndex, 'Đ', trueBtn);
+
+                    const falseBtn = document.createElement('button');
+                    falseBtn.className = 'tf-btn';
+                    falseBtn.textContent = 'Sai';
+                    falseBtn.onclick = () => selectOptionTF(index, optIndex, 'S', falseBtn);
+                    
+                    // Kiểm tra nếu đã trả lời
+                    const currentAnswer = userAnswers[index][optIndex];
+                    if (currentAnswer === 'Đ') {
+                        trueBtn.classList.add('selected');
+                    } else if (currentAnswer === 'S') {
+                        falseBtn.classList.add('selected');
+                    }
+
+                    btnGroup.appendChild(trueBtn);
+                    btnGroup.appendChild(falseBtn);
+                    tfContainer.appendChild(btnGroup);
+                    optionsContainer.appendChild(tfContainer);
+                });
+            }
+
+            // Yêu cầu MathJax quét và hiển thị công thức
+            // Việc này phải được gọi sau khi `innerHTML` đã được cập nhật
+            if (typeof MathJax !== 'undefined' && MathJax.typesetPromise) {
+                // Chỉ quét các phần tử vừa được cập nhật
+                MathJax.typesetPromise([questionText, optionsContainer]).catch((err) => console.log('Lỗi MathJax:', err));
+            }
+
+            // Vô hiệu hóa nút "Tiếp theo"
+            nextBtn.disabled = userAnswers[index] === null || (q.type === 'tf' && userAnswers[index].includes(null));
+
+            // Thay đổi nút ở câu cuối
+            if (index === TOTAL_QUESTIONS - 1) {
+                nextBtn.textContent = 'Nộp bài và xem kết quả';
+            } else {
+                nextBtn.textContent = 'Tiếp theo';
+            }
+        }
+
+        // 4. Xử lý chọn đáp án MCQ
+        function selectOptionMCQ(selectedButton, answerText) {
+            // Xóa class 'selected' khỏi tất cả các nút
+            const buttons = optionsContainer.querySelectorAll('.option-btn');
+            buttons.forEach(btn => btn.classList.remove('selected'));
+            
+            // Thêm class 'selected' cho nút được chọn
+            selectedButton.classList.add('selected');
+            
+            // Lưu câu trả lời
+            userAnswers[currentQuestionIndex] = answerText;
+            
+            // Kích hoạt nút "Tiếp theo"
+            nextBtn.disabled = false;
+        }
+
+        // 5. Xử lý chọn đáp án TF
+        function selectOptionTF(qIndex, optIndex, answer, selectedButton) {
+            // Xóa class 'selected' khỏi cả 2 nút Đúng/Sai trong nhóm
+            const parent = selectedButton.parentElement;
+            parent.querySelectorAll('.tf-btn').forEach(btn => btn.classList.remove('selected'));
+            
+            // Thêm class 'selected' cho nút được chọn
+            selectedButton.classList.add('selected');
+            
+            // Lưu câu trả lời
+            userAnswers[qIndex][optIndex] = answer;
+            
+            // Kích hoạt nút "Tiếp theo" nếu đã trả lời đủ 4 ý
+            checkSelectionsTF();
+        }
+
+        // 6. Kiểm tra xem đã trả lời đủ 4 ý của câu TF chưa
+        function checkSelectionsTF() {
+            const currentAnswers = userAnswers[currentQuestionIndex];
+            if (currentAnswers && !currentAnswers.includes(null)) {
+                nextBtn.disabled = false;
+            } else {
+                nextBtn.disabled = true;
+            }
+        }
+        
+        // 7. Xử lý khi nhấn nút "Tiếp theo" / "Nộp bài"
+        function handleNextQuestion() {
+            // Nếu là câu cuối cùng -> Nộp bài
+            if (currentQuestionIndex === TOTAL_QUESTIONS - 1) {
+                submitQuiz();
+            } else {
+                // Chuyển câu hỏi
+                currentQuestionIndex++;
+                quizScreen.classList.add('fade-out');
+                
+                setTimeout(() => {
+                    displayQuestion(currentQuestionIndex);
+                    quizScreen.classList.remove('fade-out');
+                    // Không cần fade-in vì nó không ẩn đi
+                }, 150); // 150ms khớp với fade-out
+            }
+        }
+        
+        // 8. Cập nhật đồng hồ
+        function updateTimer() {
+            // Chỉ chạy nếu modal không mở
+            if (isWarningModalOpen) return; 
+
+            if (timeLeft > 0) {
+                timeLeft--;
+                timerDisplay.textContent = formatTime(timeLeft);
+            } else {
+                if (!isSubmitted) { // Chỉ nộp 1 lần
+                    submitQuiz(); // Tự động nộp bài khi hết giờ
+                }
+            }
+        }
+
+        // --- LOGIC KẾT QUẢ ---
+        
+        // 1. Nộp bài (tự động hoặc thủ công)
+        function submitQuiz() {
+            // Ngăn chặn nộp bài nhiều lần
+            if (isSubmitted) return;
+            isSubmitted = true;
+            isQuizActive = false; // Ngừng theo dõi vi phạm
+            
+            // Dừng đồng hồ
+            clearInterval(timerInterval);
+            
+            // Đảm bảo modal cảnh báo đã tắt
+            hideWarningModal();
+            
+            // Tính toán điểm số
+            calculateScore();
+            
+            // Hiển thị kết quả
+            displayResults();
+            
+            // Chuyển màn hình
+            quizScreen.classList.add('fade-out');
+            setTimeout(() => {
+                quizScreen.classList.add('hidden');
+                resultScreen.classList.remove('hidden');
+                resultScreen.classList.add('fade-in');
+            }, 150); // 150ms khớp với fade-out
+        }
+
+        // 2. Tính điểm
+        function calculateScore() {
+            score = 0;
+            finalQuizQuestions.forEach((q, index) => {
+                const userAnswer = userAnswers[index];
+                
+                if (q.type === 'mcq') {
+                    if (userAnswer === q.answer) {
+                        score += 0.25;
+                    }
+                } else if (q.type === 'tf') {
+                    let correctCount = 0;
+                    if(userAnswer) { // Đảm bảo userAnswer không null (ví dụ: bị nộp do hết giờ)
+                        q.options.forEach((opt, optIndex) => {
+                            if (userAnswer[optIndex] === opt.answer) {
+                                correctCount++;
+                            }
+                        });
+                    }
+                    
+                    // Tính điểm lũy tiến
+                    if (correctCount === 1) {
+                        score += 0.1;
+                    } else if (correctCount === 2) {
+                        score += 0.25;
+                    } else if (correctCount === 3) {
+                        score += 0.5;
+                    } else if (correctCount === 4) {
+                        score += 1.0;
+                    }
+                }
+            });
+            // Làm tròn điểm số
+            score = Math.round(score * 100) / 100;
+        }
+
+        // 3. Hiển thị màn hình kết quả (Đã rút gọn)
+        function displayResults() {
+            const timeTaken = QUIZ_TIME_SECONDS - timeLeft;
+            const formattedTime = formatTime(timeTaken);
+
+            // Vùng 1: Thông báo
+            resultUserName.textContent = `Đây là kết quả bài làm của bạn, ${selectedStudentName}.`;
+            finalScoreDisplay.textContent = `${score} / 10`;
+            finalTimeDisplay.textContent = `Thời gian làm bài: ${formattedTime}`;
+        }
+        
+        // 4. Sao chép kết quả
+        function copyResults() {
+            const timeTaken = QUIZ_TIME_SECONDS - timeLeft;
+            const formattedTime = formatTime(timeTaken);
+            
+            // [Họ tên] | [Tên lớp] | [Thời gian làm bài] | [Điểm]
+            const copyText = `${selectedStudentName} | ${selectedClassName} | ${formattedTime} | ${score}`;
+
+            copyFallbackWrapper.classList.add('hidden');
+            copySuccessMsg.textContent = '';
+            
+            // Thử API Clipboard hiện đại
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(copyText)
+                    .then(() => {
+                        copySuccessMsg.textContent = 'Đã sao chép thành công!';
+                    })
+                    .catch(err => {
+                        // Thất bại -> thử execCommand
+                        tryExecCommand(copyText);
+                    });
+            } else {
+                // Thử execCommand cho trình duyệt cũ
+                tryExecCommand(copyText);
+            }
+        }
+        
+        // Phương thức sao chép cũ (execCommand)
+        function tryExecCommand(text) {
+             try {
+                const textArea = document.createElement("textarea");
+                textArea.value = text;
+                textArea.style.position = "fixed"; // Đảm bảo không nhìn thấy
+                textArea.style.top = "-9999px";
+                textArea.style.left = "-9999px";
+                document.body.appendChild(textArea);
+                textArea.focus();
+                textArea.select();
+                const successful = document.execCommand('copy');
+                document.body.removeChild(textArea);
+                
+                if (successful) {
+                    copySuccessMsg.textContent = 'Đã sao chép thành công!';
+                } else {
+                    // Thất bại -> hiển thị fallback
+                    showCopyFallback(text);
+                }
+            } catch (err) {
+                // Thất bại -> hiển thị fallback
+                showCopyFallback(text);
+            }
+        }
+        
+        // Hiển thị ô input để sao chép thủ công
+        function showCopyFallback(text) {
+            copySuccessMsg.textContent = '';
+            copyFallbackInput.value = text;
+            copyFallbackWrapper.classList.remove('hidden');
+            copyFallbackInput.focus();
+            copyFallbackInput.select();
+        }
+
+
+        // 5. Kết thúc và gửi dữ liệu
+        function finishQuiz() {
+            finishBtn.disabled = true;
+            finishBtn.textContent = 'Đang nộp bài...';
+            
+            const timeTaken = QUIZ_TIME_SECONDS - timeLeft;
+            const formattedTime = formatTime(timeTaken);
+            const timestamp = new Date().toLocaleString("vi-VN");
+
+            // Gửi dữ liệu bằng URL Parameters
+            const url = new URL(GOOGLE_SHEET_URL);
+            url.searchParams.append('timestamp', timestamp);
+            url.searchParams.append('studentName', selectedStudentName);
+            url.searchParams.append('className', selectedClassName);
+            url.searchParams.append('score', score);
+            url.searchParams.append('time', formattedTime);
+            
+            // Gửi dữ liệu đến Google Sheet
+            fetch(url.toString(), {
+                method: 'POST',
+                mode: 'no-cors', // 'no-cors' vì Apps Script Web App thường không trả về CORS header
+                cache: 'no-cache',
+            })
+            .then(response => {
+                // Dù thành công hay thất bại, cũng reset
+                console.log('Gửi kết quả thành công (hoặc đã cố gắng gửi).');
+                resetApp();
+            })
+            .catch(error => {
+                console.error('Lỗi khi gửi kết quả:', error);
+                // Vẫn reset dù có lỗi
+                resetApp();
+            });
+        }
+        
+        // 6. Reset ứng dụng về màn hình đăng nhập
+        function resetApp() {
+             // Chờ 1 giây để học sinh thấy "Đang nộp bài..."
+            setTimeout(() => {
+                resultScreen.classList.add('fade-out');
+                
+                setTimeout(() => {
+                    resultScreen.classList.add('hidden');
+                    loginScreen.classList.remove('hidden');
+                    loginScreen.classList.add('fade-in');
+                    
+                    // Reset các giá trị
+                    classSelect.value = '';
+                    populateNames(''); // Tải lại danh sách tên (đã lọc)
+                    checkLoginState();
+                    
+                    // Reset các nút
+                    finishBtn.disabled = false;
+                    finishBtn.textContent = 'Kết thúc';
+                    copySuccessMsg.textContent = '';
+                    copyFallbackWrapper.classList.add('hidden');
+                }, 150);
+            }, 1000); // 1 giây
+        }
+
+
+        // --- LOGIC THEO DÕI VI PHẠM (CHUYỂN TAB) ---
+        
+        // SỬA LỖI: Logic mới để đếm chính xác
+        function handleVisibilityChange() {
+            // Chỉ kiểm tra nếu bài thi đang diễn ra VÀ học sinh rời màn hình
+            if (isQuizActive && document.visibilityState === 'hidden') {
+                // Tạm dừng đồng hồ ngay lập tức
+                if (timerInterval) clearInterval(timerInterval);
+                
+                // Chỉ tăng và hiển thị modal nếu chưa bị nộp bài
+                if (!isSubmitted) {
+                    violationCount++;
+                    
+                    // Hiển thị modal (bất kể đang hiển thị hay không, để cập nhật text)
+                    showWarningModal();
+                }
+            } 
+            // Khi học sinh quay lại
+            else if (isQuizActive && document.visibilityState === 'visible') {
+                // Không làm gì cả, chờ học sinh nhấn OK trên modal
+            }
+        }
+        
+        function showWarningModal() {
+            // Tạm dừng đồng hồ (đã dừng ở trên)
+            isWarningModalOpen = true;
+
+            if (violationCount >= MAX_VIOLATIONS) {
+                // Vi phạm lần cuối
+                warningTitle.textContent = 'Đã hết số lần cảnh báo!';
+                warningText.innerHTML = `Bạn đã rời khỏi màn hình <b>lần thứ ${violationCount}/${MAX_VIOLATIONS}</b>.`;
+                warningSubtext.innerHTML = 'Bài kiểm tra của bạn đã kết thúc, bạn không được tiếp tục làm bài kiểm tra nữa.';
+                warningOkBtn.textContent = 'Xem kết quả'; // Đổi nút
+            } else {
+                // Cảnh báo
+                warningTitle.textContent = 'Cảnh báo!';
+                warningText.innerHTML = `Bạn vừa rời khỏi màn hình làm bài. Đây là vi phạm <b>lần thứ ${violationCount}/${MAX_VIOLATIONS}</b>.`;
+                warningSubtext.innerHTML = `Nếu vi phạm ${MAX_VIOLATIONS} lần, bài thi của bạn sẽ tự động bị nộp!`;
+                warningOkBtn.textContent = 'Tôi đã hiểu';
+            }
+            
+            warningModal.classList.add('visible');
+        }
+
+        function hideWarningModal() {
+            isWarningModalOpen = false;
+            warningModal.classList.remove('visible');
+            
+            // Kiểm tra xem có phải là lần vi phạm cuối cùng không
+            if (violationCount >= MAX_VIOLATIONS) {
+                // Nộp bài ngay lập tức
+                if (!isSubmitted) {
+                    submitQuiz();
+                }
+            } else {
+                // Tiếp tục đồng hồ (nếu bài thi chưa bị nộp)
+                if (isQuizActive && !isSubmitted) {
+                    timerInterval = setInterval(updateTimer, 1000);
+                }
+            }
+        }
+        
+        // --- HÀM TIỆN ÍCH ---
+
+        // Xáo trộn mảng (Fisher-Yates shuffle)
+        function shuffleArray(array) {
+            for (let i = array.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [array[i], array[j]] = [array[j], array[i]];
+            }
+            return array;
+        }
+
+        // Định dạng thời gian (MM:SS)
+        function formatTime(seconds) {
+            const minutes = Math.floor(seconds / 60);
+            const remainingSeconds = seconds % 60;
+            return `${minutes.toString().padStart(2, '0')}:${remainingSeconds.toString().padStart(2, '0')}`;
+        }
+        
+        // --- KHỞI CHẠY ỨNG DỤNG ---
+        
+        function init() {
+            // Đăng ký sự kiện
+            classSelect.addEventListener('change', (e) => populateNames(e.target.value));
+            nameSelect.addEventListener('change', checkLoginState);
+            startBtn.addEventListener('click', startQuiz);
+            nextBtn.addEventListener('click', handleNextQuestion);
+            copyBtn.addEventListener('click', copyResults);
+            finishBtn.addEventListener('click', finishQuiz);
+            
+            // Đăng ký sự kiện cho Modal và theo dõi chuyển tab
+            warningOkBtn.addEventListener('click', hideWarningModal);
+            document.addEventListener('visibilitychange', handleVisibilityChange);
+            
+            // Tải danh sách lớp ban đầu
+            populateClasses();
+        }
+
+        // Chạy hàm init khi trang tải xong
+        document.addEventListener('DOMContentLoaded', init);
+
+    </script>
+</body>
+</html>
+
+
+
